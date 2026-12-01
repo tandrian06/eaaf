@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "image": {"$ref": "#/definitions/image"},
+    "credentials": {"type": "object", "required": ["existingSecret"], "properties": {"existingSecret": {"type": "string", "minLength": 1}}},
+    "gateway": {"type": "object", "properties": {"replicaCount": {"type": "integer", "minimum": 1}, "tls": {"type": "object", "properties": {"enabled": {"type": "boolean"}}}, "autoscaling": {"type": "object", "properties": {"enabled": {"type": "boolean"}, "minReplicas": {"type": "integer", "minimum": 1}, "maxReplicas": {"type": "integer", "minimum": 1}}}}},
+    "litellm": {"type": "object", "properties": {"replicaCount": {"type": "integer", "minimum": 1}, "image": {"$ref": "#/definitions/image"}}},
+    "mock": {"type": "object", "properties": {"enabled": {"type": "boolean"}, "replicaCount": {"type": "integer", "minimum": 1}}}
+  },
+  "definitions": {
+    "image": {"type": "object", "required": ["repository"], "properties": {"repository": {"type": "string", "minLength": 1}, "tag": {"type": "string"}, "digest": {"type": "string", "pattern": "^(sha256:[a-f0-9]{64})?$"}, "pullPolicy": {"enum": ["Always", "IfNotPresent", "Never"]}}}
+  }
+}

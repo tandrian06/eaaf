@@ -1,0 +1,44 @@
+image:
+  repository: eaaf-core
+  tag: helm-check
+  pullPolicy: Never
+credentials:
+  existingSecret: eaaf-test-credentials
+litellm:
+  image:
+    repository: eaaf-litellm
+    tag: helm-check
+    pullPolicy: Never
+applications:
+  global:
+    domain: General
+    cost_center: TEST-GLOBAL
+    key_env: EAAF_GLOBAL_API_KEY
+    allowed_models: [eaaf-mock]
+    requests_per_day: 50
+    monthly_budget_cents: 300
+    request_cost_cents: 2
+  hr:
+    domain: HR
+    cost_center: TEST-HR
+    key_env: EAAF_HR_API_KEY
+    allowed_models: [eaaf-mock-hr]
+    requests_per_day: 4
+    monthly_budget_cents: 100
+    request_cost_cents: 2
+  it:
+    domain: IT
+    cost_center: TEST-IT
+    key_env: EAAF_IT_API_KEY
+    allowed_models: [eaaf-mock-it]
+    requests_per_day: 50
+    monthly_budget_cents: 300
+    request_cost_cents: 2
+  marketing:
+    domain: Marketing
+    cost_center: TEST-MARKETING
+    key_env: EAAF_MARKETING_API_KEY
+    allowed_models: [eaaf-mock-marketing]
+    requests_per_day: 50
+    monthly_budget_cents: 300
+    request_cost_cents: 2

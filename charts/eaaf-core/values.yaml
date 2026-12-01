@@ -1,0 +1,53 @@
+image:
+  repository: ""
+  tag: ""
+  digest: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+credentials:
+  existingSecret: ""
+database:
+  # Optional Secret containing ca.crt. Refer to /database-ca/ca.crt in the secret URL.
+  caSecretName: ""
+# Change on secret rotation to trigger a rolling restart; never put key values here.
+secretRevision: "1"
+applications: {}
+providers:
+  openai:
+    enabled: false
+  anthropic:
+    enabled: false
+gateway:
+  replicaCount: 2
+  tls:
+    enabled: false
+    existingSecret: ""
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: "1", memory: 512Mi}
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
+litellm:
+  replicaCount: 1
+  image:
+    repository: ""
+    tag: ""
+    digest: ""
+    pullPolicy: IfNotPresent
+  resources:
+    requests: {cpu: 200m, memory: 512Mi}
+    limits: {cpu: "2", memory: 2Gi}
+mock:
+  enabled: true
+  externalBaseUrl: ""
+  replicaCount: 1
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 256Mi}
+networkPolicy:
+  enabled: true
+  # Empty means clients in the same namespace. Combine with the client pod label.
+  clientNamespaceSelector: {}

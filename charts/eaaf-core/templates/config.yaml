@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "eaaf.fullname" . }}-config
+data:
+  applications.yaml: |
+    {{- if .Values.applications }}
+    applications:
+      {{- toYaml .Values.applications | nindent 6 }}
+    {{- else }}
+    {{- .Files.Get "config/applications.yaml" | nindent 4 }}
+    {{- end }}
+  eaaf-config.yaml: |
+    {{- .Files.Get "config/litellm.yaml" | nindent 4 }}
+  eaaf-openai-models.yaml: |
+    {{- .Files.Get "config/litellm.openai-models.yaml" | nindent 4 }}
+  eaaf-anthropic-models.yaml: |
+    {{- .Files.Get "config/litellm.anthropic-models.yaml" | nindent 4 }}
+  eaaf-selected.yaml: |
+    include:
+      - eaaf-config.yaml
+      {{- if .Values.providers.openai.enabled }}
+      - eaaf-openai-models.yaml
+      {{- end }}
+      {{- if .Values.providers.anthropic.enabled }}
+      - eaaf-anthropic-models.yaml
+      {{- end }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "eaaf.fullname" . }}
+automountServiceAccountToken: false

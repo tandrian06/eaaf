@@ -1,0 +1,43 @@
+# Disposable fixture only: the Core chart itself never provisions a database.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: postgres-fixture}
+  template:
+    metadata:
+      labels: {app: postgres-fixture}
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: POSTGRES_DB, value: eaaf}
+            - {name: POSTGRES_USER, value: eaaf}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: eaaf-test-credentials, key: POSTGRES_PASSWORD}
+          ports: [{name: postgres, containerPort: 5432}]
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          readinessProbe:
+            exec: {command: [pg_isready, -U, eaaf, -d, eaaf]}
+            periodSeconds: 3
+          volumeMounts: [{name: data, mountPath: /var/lib/postgresql/data}]
+      volumes:
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  type: ClusterIP
+  selector: {app: postgres-fixture}
+  ports: [{port: 5432, targetPort: postgres}]

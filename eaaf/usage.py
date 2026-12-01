@@ -34,6 +34,10 @@ class UsageStore:
                     ON events (application, occurred_at) WHERE cost_cents > 0;
             """)
 
+    def check(self) -> None:
+        with closing(sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            db.execute("SELECT 1 FROM events LIMIT 1")
+
     @staticmethod
     def _insert(db, now, application, model, decision, cost_cents, status_code) -> int:
         cursor = db.execute(
@@ -102,6 +106,12 @@ class UsageStore:
 
 
 def usage_store() -> UsageStore:
+    database_url = os.environ.get("EAAF_DATABASE_URL")
+    if database_url:
+        if not database_url.startswith(("postgresql://", "postgres://")):
+            raise ValueError("EAAF_DATABASE_URL must be a PostgreSQL connection URL")
+        from eaaf.usage_postgres import PostgresUsageStore
+        return PostgresUsageStore(database_url)
     return UsageStore(Path(os.environ.get("EAAF_USAGE_DB", DEFAULT_DB)))
 
 

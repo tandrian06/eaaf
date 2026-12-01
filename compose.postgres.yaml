@@ -1,0 +1,24 @@
+# Optional shared ledger for local multi-replica validation. Default Compose stays SQLite.
+services:
+  gateway:
+    environment:
+      EAAF_DATABASE_URL: "postgresql://eaaf:${EAAF_POSTGRES_PASSWORD:?Set a URL-safe EAAF_POSTGRES_PASSWORD}@postgres:5432/eaaf"
+    depends_on:
+      postgres:
+        condition: service_healthy
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: eaaf
+      POSTGRES_USER: eaaf
+      POSTGRES_PASSWORD: "${EAAF_POSTGRES_PASSWORD:?Set a URL-safe EAAF_POSTGRES_PASSWORD}"
+    volumes:
+      - postgres-usage:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U eaaf -d eaaf"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  postgres-usage:

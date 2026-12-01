@@ -13,6 +13,7 @@ HR_HEADERS = {"Authorization": "Bearer test-hr"}
 
 @pytest.fixture(autouse=True)
 def application_keys(monkeypatch, tmp_path):
+    monkeypatch.delenv("EAAF_DATABASE_URL", raising=False)
     monkeypatch.delenv("EAAF_CHAT_UI_ENABLED", raising=False)
     monkeypatch.delenv("EAAF_OPENAI_ENABLED", raising=False)
     monkeypatch.delenv("EAAF_ANTHROPIC_ENABLED", raising=False)
@@ -285,6 +286,7 @@ def test_api_mode_keeps_work_contract_and_hides_bundled_ui(monkeypatch):
         for path in ("/", "/chat/hr", "/chat-assets/chat.css"):
             assert client.get(path, follow_redirects=False).status_code == 404
         assert client.get("/healthz").status_code == 200
+        assert client.get("/readyz").status_code == 200
         assert client.get("/chat/hr/options").status_code == 200
         assert client.post("/chat/hr/authorize", json={"model": "eaaf-mock-hr"}, headers=HR_HEADERS).status_code == 204
         assert client.post("/chat/hr/completions", json=BODY).status_code == 401

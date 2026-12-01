@@ -1,5 +1,6 @@
 import os
 import sqlite3
+import psycopg
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
@@ -160,12 +161,18 @@ def create_app(transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
             )
 
     @app.exception_handler(sqlite3.Error)
-    async def usage_unavailable(request: Request, exc: sqlite3.Error) -> JSONResponse:
+    @app.exception_handler(psycopg.Error)
+    async def usage_unavailable(request: Request, exc: Exception) -> JSONResponse:
         return JSONResponse({"detail": "Usage store unavailable"}, status_code=503)
 
     @app.get("/healthz")
     async def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/readyz")
+    async def ready(request: Request) -> dict[str, str]:
+        await run_in_threadpool(request.app.state.usage.check)
+        return {"status": "ready"}
 
     @app.get("/chat/{space}/options", include_in_schema=False)
     async def chat_options(space: str, request: Request) -> JSONResponse:

@@ -26,6 +26,11 @@ The Governance Gateway handles application identity, policies, and usage limits.
 
 ## Run the local demo
 
+The next platform milestone is a replicated Core on Kubernetes. The first
+increment adds an optional shared PostgreSQL ledger for quotas, budgets and
+audit, with real multi-process concurrency tests. SQLite remains the default.
+See the [Kubernetes roadmap and PostgreSQL setup](docs/kubernetes-roadmap.md).
+
 With Python 3.12 and Docker Compose v2, run from the repository root.
 
 ```sh

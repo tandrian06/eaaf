@@ -1,0 +1,7 @@
+Core Gateway is available inside the cluster at:
+  {{ include "eaaf.fullname" . }}-gateway:8000
+
+The database URL and application keys come from the existing Secret.
+Check storage readiness at /readyz and process liveness at /healthz.
+Work is deployed independently from the eaaf-work chart.
+NetworkPolicy enforcement requires a supporting cluster CNI.

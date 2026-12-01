@@ -1,0 +1,174 @@
+{{- $name := include "eaaf.fullname" . -}}
+{{- $secret := required "Set credentials.existingSecret containing the database URL and application keys" .Values.credentials.existingSecret -}}
+{{- range $component := list "gateway" "litellm" "mock" }}
+{{- if or (ne $component "mock") $.Values.mock.enabled }}
+{{- $settings := index $.Values $component }}
+{{- $port := ternary 4000 8000 (eq $component "litellm") }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}-{{ $component }}
+spec:
+  {{- if not (and (eq $component "gateway") $.Values.gateway.autoscaling.enabled) }}
+  replicas: {{ $settings.replicaCount }}
+  {{- end }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels: {app.kubernetes.io/instance: {{ $.Release.Name | quote }}, app.kubernetes.io/component: {{ $component }}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/instance: {{ $.Release.Name | quote }}, app.kubernetes.io/component: {{ $component }}}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/config.yaml") $ | sha256sum }}
+        eaaf.io/secret-revision: {{ $.Values.secretRevision | quote }}
+    spec:
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      {{- if eq $component "gateway" }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {app.kubernetes.io/instance: {{ $.Release.Name | quote }}, app.kubernetes.io/component: gateway}
+      {{- end }}
+      containers:
+        - name: {{ $component }}
+          {{- if eq $component "litellm" }}
+          workingDir: /config
+          image: {{ include "eaaf.image" $.Values.litellm.image | quote }}
+          imagePullPolicy: {{ $.Values.litellm.image.pullPolicy }}
+          args: ["--config", /config/eaaf-selected.yaml, "--host", "0.0.0.0", "--port", "4000"]
+          {{- else }}
+          image: {{ include "eaaf.image" $.Values.image | quote }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          command: [python, -m, uvicorn]
+          args:
+            - {{ ternary "eaaf.gateway:app" "eaaf.mock_provider:app" (eq $component "gateway") }}
+            - --host
+            - "0.0.0.0"
+            - --port
+            - "8000"
+            - --timeout-graceful-shutdown
+            - "25"
+            {{- if and (eq $component "gateway") $.Values.gateway.tls.enabled }}
+            - --ssl-certfile
+            - /tls/tls.crt
+            - --ssl-keyfile
+            - /tls/tls.key
+            {{- end }}
+          {{- end }}
+          ports: [{name: http, containerPort: {{ $port }}}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources: {{ toYaml $settings.resources | nindent 12 }}
+          env:
+            - {name: PYTHONDONTWRITEBYTECODE, value: "1"}
+            - {name: HOME, value: /tmp}
+            {{- if eq $component "gateway" }}
+            - {name: EAAF_CHAT_UI_ENABLED, value: "false"}
+            - {name: EAAF_APPLICATIONS_CONFIG, value: /config/applications.yaml}
+            - {name: LITELLM_BASE_URL, value: "http://{{ $name }}-litellm:4000"}
+            - {name: EAAF_OPENAI_ENABLED, value: {{ $.Values.providers.openai.enabled | quote }}}
+            - {name: EAAF_ANTHROPIC_ENABLED, value: {{ $.Values.providers.anthropic.enabled | quote }}}
+            {{- range $key := list "EAAF_DATABASE_URL" "EAAF_GLOBAL_API_KEY" "EAAF_HR_API_KEY" "EAAF_IT_API_KEY" "EAAF_MARKETING_API_KEY" "LITELLM_MASTER_KEY" }}
+            - name: {{ $key }}
+              valueFrom:
+                secretKeyRef: {name: {{ $secret | quote }}, key: {{ $key }}}
+            {{- end }}
+            {{- else if eq $component "litellm" }}
+            - {name: LITELLM_LOCAL_MODEL_COST_MAP, value: "True"}
+            - {name: DO_NOT_TRACK, value: "1"}
+            - {name: HF_HUB_OFFLINE, value: "1"}
+            - name: MOCK_API_BASE
+              value: {{ if $.Values.mock.enabled }}"http://{{ $name }}-mock:8000/v1"{{ else }}{{ required "Set mock.externalBaseUrl when mock.enabled=false" $.Values.mock.externalBaseUrl | quote }}{{ end }}
+            {{- range $key := list "LITELLM_MASTER_KEY" "EAAF_MOCK_API_KEY" }}
+            - name: {{ $key }}
+              valueFrom:
+                secretKeyRef: {name: {{ $secret | quote }}, key: {{ $key }}}
+            {{- end }}
+            {{- if $.Values.providers.openai.enabled }}
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef: {name: {{ $secret | quote }}, key: OPENAI_API_KEY}
+            {{- end }}
+            {{- if $.Values.providers.anthropic.enabled }}
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef: {name: {{ $secret | quote }}, key: ANTHROPIC_API_KEY}
+            {{- end }}
+            {{- end }}
+          startupProbe:
+            httpGet:
+              path: {{ ternary "/health/readiness" "/healthz" (eq $component "litellm") }}
+              port: http
+              scheme: {{ ternary "HTTPS" "HTTP" (and (eq $component "gateway") $.Values.gateway.tls.enabled) }}
+            periodSeconds: 5
+            failureThreshold: 40
+          readinessProbe:
+            httpGet:
+              path: {{ if eq $component "gateway" }}/readyz{{ else if eq $component "litellm" }}/health/readiness{{ else }}/healthz{{ end }}
+              port: http
+              scheme: {{ ternary "HTTPS" "HTTP" (and (eq $component "gateway") $.Values.gateway.tls.enabled) }}
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: {{ ternary "/health/liveliness" "/healthz" (eq $component "litellm") }}
+              port: http
+              scheme: {{ ternary "HTTPS" "HTTP" (and (eq $component "gateway") $.Values.gateway.tls.enabled) }}
+            periodSeconds: 10
+            timeoutSeconds: 3
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            {{- if ne $component "mock" }}
+            - {name: config, mountPath: /config, readOnly: true}
+            {{- end }}
+            {{- if and (eq $component "gateway") $.Values.gateway.tls.enabled }}
+            - {name: tls, mountPath: /tls, readOnly: true}
+            {{- end }}
+            {{- if and (eq $component "gateway") $.Values.database.caSecretName }}
+            - {name: database-ca, mountPath: /database-ca, readOnly: true}
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 256Mi}
+        {{- if ne $component "mock" }}
+        - name: config
+          configMap: {name: {{ $name }}-config}
+        {{- end }}
+        {{- if and (eq $component "gateway") $.Values.gateway.tls.enabled }}
+        - name: tls
+          secret:
+            secretName: {{ required "Set gateway.tls.existingSecret" $.Values.gateway.tls.existingSecret }}
+        {{- end }}
+        {{- if and (eq $component "gateway") $.Values.database.caSecretName }}
+        - name: database-ca
+          secret: {secretName: {{ $.Values.database.caSecretName | quote }}}
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-{{ $component }}
+spec:
+  type: ClusterIP
+  selector: {app.kubernetes.io/instance: {{ $.Release.Name | quote }}, app.kubernetes.io/component: {{ $component }}}
+  ports: [{name: http, port: {{ $port }}, targetPort: http}]
+{{- end }}
+{{- end }}

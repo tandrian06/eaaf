@@ -84,8 +84,10 @@ This demonstrates correctness under concurrent reservations, not a load benchmar
    verified transactional import and rollback before resuming traffic. The tool
    and tests are available; applying the migration to the AWS environment remains
    a separate operation. Starting with an empty ledger resets visible consumption.
-2. Package Core and clients independently with Helm, shared secret injection,
-   probes, requests/limits and explicit configuration versions.
+2. Deploy the independent [Core Helm chart](helm-deployment.md) and Work chart
+   using existing secrets, dependency probes, requests/limits and explicit image
+   versions. The local disposable rehearsal validates their integration; cloud
+   image delivery, secret synchronization and platform security are later work.
 3. Provision EKS, managed PostgreSQL, networking and workload identities through
    Terraform. Keep account-specific deployment configuration private.
 4. Validate ingress/TLS, multiple replicas, rolling updates, graceful shutdown,

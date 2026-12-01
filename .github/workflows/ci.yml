@@ -6,6 +6,28 @@ permissions:
   contents: read
 
 jobs:
+  helm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install verified Helm client
+        run: |
+          set -euo pipefail
+          folder=$(mktemp -d)
+          cd "$folder"
+          archive=helm-v4.3.2-linux-amd64.tar.gz
+          curl -fsSLO "https://get.helm.sh/$archive"
+          curl -fsSLO "https://get.helm.sh/$archive.sha256sum"
+          sha256sum --check "$archive.sha256sum"
+          tar -xzf "$archive"
+          echo "$folder/linux-amd64" >> "$GITHUB_PATH"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: helm lint charts/eaaf-core --set image.repository=eaaf-core --set image.tag=review --set litellm.image.repository=eaaf-litellm --set litellm.image.tag=review --set credentials.existingSecret=existing-keys
+      - run: python -m pytest -q tests/test_helm.py
   postgres:
     runs-on: ubuntu-latest
     timeout-minutes: 10

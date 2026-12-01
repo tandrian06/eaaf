@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -r requirements-dev.txt
-      - run: python -m pytest -q tests/test_postgres_usage.py
+      - run: python -m pytest -q tests/test_postgres_usage.py tests/test_usage_migration.py
         env:
           EAAF_TEST_POSTGRES_URL: postgresql://postgres:integration-test-only@127.0.0.1:5432/postgres
   tests:

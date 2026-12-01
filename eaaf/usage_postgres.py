@@ -99,5 +99,6 @@ class PostgresUsageStore(UsageStore):
                        SUM(total_tokens)::bigint AS reported_total_tokens
                 FROM events
                 GROUP BY month_utc, application, domain, cost_center, decision
-                ORDER BY month_utc, application, domain, cost_center, decision
+                ORDER BY month_utc, application NULLS FIRST, domain NULLS FIRST,
+                         cost_center NULLS FIRST, decision
             """).fetchall()

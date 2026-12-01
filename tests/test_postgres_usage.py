@@ -3,13 +3,9 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import UTC, datetime
 import json
 import multiprocessing
-import os
-import uuid
 
 import httpx
 import psycopg
-from psycopg import sql
-from psycopg.conninfo import make_conninfo
 import pytest
 from fastapi.testclient import TestClient
 
@@ -25,22 +21,6 @@ def application(quota=20, budget=4):
         allowed_models=["eaaf-mock-hr"], requests_per_day=quota,
         monthly_budget_cents=budget, request_cost_cents=2,
     ))
-
-
-@pytest.fixture
-def database():
-    url = os.getenv("EAAF_TEST_POSTGRES_URL")
-    if not url:
-        pytest.skip("Set EAAF_TEST_POSTGRES_URL for real PostgreSQL integration tests")
-    name = "eaaf_test_" + uuid.uuid4().hex
-    # Separate database avoids touching existing audit data, even on a developer server.
-    with psycopg.connect(url, autocommit=True) as db:
-        db.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
-    try:
-        yield make_conninfo(url, dbname=name)
-    finally:
-        with psycopg.connect(url, autocommit=True) as db:
-            db.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))
 
 
 def reserve_in_process(url, quota, budget):

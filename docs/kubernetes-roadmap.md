@@ -80,9 +80,10 @@ This demonstrates correctness under concurrent reservations, not a load benchmar
 
 ## Remaining increments
 
-1. Define and test SQLite-to-PostgreSQL history migration and rollback. Starting
-   with an empty ledger resets the visible consumption; do not switch a running
-   environment silently.
+1. Use the [offline history migration procedure](usage-migration.md), with preview,
+   verified transactional import and rollback before resuming traffic. The tool
+   and tests are available; applying the migration to the AWS environment remains
+   a separate operation. Starting with an empty ledger resets visible consumption.
 2. Package Core and clients independently with Helm, shared secret injection,
    probes, requests/limits and explicit configuration versions.
 3. Provision EKS, managed PostgreSQL, networking and workload identities through

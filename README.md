@@ -30,6 +30,8 @@ The next platform milestone is a replicated Core on Kubernetes. The first
 increment adds an optional shared PostgreSQL ledger for quotas, budgets and
 audit, with real multi-process concurrency tests. SQLite remains the default.
 See the [Kubernetes roadmap and PostgreSQL setup](docs/kubernetes-roadmap.md).
+The [offline usage migration guide](docs/usage-migration.md) explains how to
+preserve SQLite history and limits before switching an existing installation.
 
 With Python 3.12 and Docker Compose v2, run from the repository root.
 

@@ -3,7 +3,7 @@ applications:
     domain: General
     cost_center: DEMO-GLOBAL
     key_env: EAAF_GLOBAL_API_KEY
-    allowed_models: [eaaf-mock, eaaf-openai-mini]
+    allowed_models: [eaaf-mock, eaaf-openai-mini, eaaf-ergo]
     requests_per_day: 50
     monthly_budget_cents: 300
     request_cost_cents: 2
@@ -11,7 +11,7 @@ applications:
     domain: Human Resources
     cost_center: DEMO-HR
     key_env: EAAF_HR_API_KEY
-    allowed_models: [eaaf-mock-hr, eaaf-openai-mini, eaaf-claude-haiku]
+    allowed_models: [eaaf-mock-hr, eaaf-openai-mini, eaaf-claude-haiku, eaaf-ergo]
     allowed_embedding_models: [eaaf-knowledge-embedding]
     requests_per_day: 20
     monthly_budget_cents: 100
@@ -20,7 +20,7 @@ applications:
     domain: Information Technology
     cost_center: DEMO-IT
     key_env: EAAF_IT_API_KEY
-    allowed_models: [eaaf-mock-it, eaaf-openai-mini]
+    allowed_models: [eaaf-mock-it, eaaf-openai-mini, eaaf-ergo]
     allowed_embedding_models: [eaaf-knowledge-embedding]
     requests_per_day: 100
     monthly_budget_cents: 1000
@@ -29,7 +29,7 @@ applications:
     domain: Marketing
     cost_center: DEMO-MKT
     key_env: EAAF_MARKETING_API_KEY
-    allowed_models: [eaaf-mock-marketing, eaaf-openai-mini]
+    allowed_models: [eaaf-mock-marketing, eaaf-openai-mini, eaaf-ergo]
     allowed_embedding_models: [eaaf-knowledge-embedding]
     requests_per_day: 50
     monthly_budget_cents: 200

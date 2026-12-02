@@ -17,12 +17,29 @@ def application_keys(monkeypatch, tmp_path):
     monkeypatch.delenv("EAAF_CHAT_UI_ENABLED", raising=False)
     monkeypatch.delenv("EAAF_OPENAI_ENABLED", raising=False)
     monkeypatch.delenv("EAAF_ANTHROPIC_ENABLED", raising=False)
+    monkeypatch.delenv("EAAF_BEDROCK_ENABLED", raising=False)
     monkeypatch.setenv("EAAF_GLOBAL_API_KEY", "test-global")
     monkeypatch.setenv("EAAF_HR_API_KEY", "test-hr")
     monkeypatch.setenv("EAAF_IT_API_KEY", "test-it")
     monkeypatch.setenv("EAAF_MARKETING_API_KEY", "test-marketing")
     monkeypatch.setenv("LITELLM_MASTER_KEY", "sk-test-proxy")
     monkeypatch.setenv("EAAF_USAGE_DB", str(tmp_path / "test.sqlite3"))
+
+
+@pytest.mark.parametrize('enabled', [False, True])
+def test_ergo_is_opt_in_governed_and_available_to_each_application(monkeypatch, enabled):
+    monkeypatch.setenv('EAAF_BEDROCK_ENABLED', str(enabled).lower())
+    calls = []
+    def proxy(request):
+        calls.append(json.loads(request.content)['model'])
+        return httpx.Response(200, json={'object': 'chat.completion'})
+    with TestClient(create_app(httpx.MockTransport(proxy))) as client:
+        for space in ('global', 'hr', 'it', 'marketing'):
+            assert any(row['id'] == 'eaaf-ergo' for row in client.get(f'/chat/{space}/options').json()['models']) == enabled
+        body = {**BODY, 'model': 'eaaf-ergo'}
+        assert client.post('/chat/hr/completions', json=body, headers=HR_HEADERS).status_code == (200 if enabled else 403)
+        assert client.post('/chat/it/completions', json=body, headers=HR_HEADERS).status_code == 403
+    assert calls == (['eaaf-ergo'] if enabled else [])
 
 
 def test_chat_space_rejects_another_app_key_before_routing():

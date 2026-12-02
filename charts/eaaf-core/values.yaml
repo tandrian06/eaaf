@@ -17,6 +17,9 @@ providers:
     enabled: false
   anthropic:
     enabled: false
+  bedrock:
+    enabled: false
+    region: ""
 gateway:
   replicaCount: 2
   tls:

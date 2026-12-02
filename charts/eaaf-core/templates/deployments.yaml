@@ -25,7 +25,7 @@ spec:
         checksum/config: {{ include (print $.Template.BasePath "/config.yaml") $ | sha256sum }}
         eaaf.io/secret-revision: {{ $.Values.secretRevision | quote }}
     spec:
-      serviceAccountName: {{ $name }}
+      serviceAccountName: {{ $name }}{{ if and (eq $component "litellm") $.Values.providers.bedrock.enabled }}-litellm{{ end }}
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 30
       {{- with $.Values.imagePullSecrets }}
@@ -86,6 +86,7 @@ spec:
             - {name: LITELLM_BASE_URL, value: "http://{{ $name }}-litellm:4000"}
             - {name: EAAF_OPENAI_ENABLED, value: {{ $.Values.providers.openai.enabled | quote }}}
             - {name: EAAF_ANTHROPIC_ENABLED, value: {{ $.Values.providers.anthropic.enabled | quote }}}
+            - {name: EAAF_BEDROCK_ENABLED, value: {{ $.Values.providers.bedrock.enabled | quote }}}
             {{- range $key := list "EAAF_DATABASE_URL" "EAAF_GLOBAL_API_KEY" "EAAF_HR_API_KEY" "EAAF_IT_API_KEY" "EAAF_MARKETING_API_KEY" "LITELLM_MASTER_KEY" }}
             - name: {{ $key }}
               valueFrom:
@@ -95,6 +96,10 @@ spec:
             - {name: LITELLM_LOCAL_MODEL_COST_MAP, value: "True"}
             - {name: DO_NOT_TRACK, value: "1"}
             - {name: HF_HUB_OFFLINE, value: "1"}
+            {{- if $.Values.providers.bedrock.enabled }}
+            - {name: AWS_REGION, value: {{ required "Set providers.bedrock.region" $.Values.providers.bedrock.region | quote }}}
+            - {name: AWS_DEFAULT_REGION, value: {{ $.Values.providers.bedrock.region | quote }}}
+            {{- end }}
             - name: MOCK_API_BASE
               value: {{ if $.Values.mock.enabled }}"http://{{ $name }}-mock:8000/v1"{{ else }}{{ required "Set mock.externalBaseUrl when mock.enabled=false" $.Values.mock.externalBaseUrl | quote }}{{ end }}
             {{- range $key := list "LITELLM_MASTER_KEY" "EAAF_MOCK_API_KEY" }}

@@ -24,6 +24,7 @@ EXTERNAL_MODEL_PROVIDERS = {
     OPENAI_ALIAS: "OpenAI",
     EMBEDDING_ALIAS: "OpenAI",
     "eaaf-claude-haiku": "Anthropic",
+    "eaaf-ergo": "Bedrock",
 }
 application_bearer = HTTPBearer(auto_error=False, scheme_name="Application key")
 
@@ -67,7 +68,8 @@ class ChatRequest(ModelRequest):
 async def proxy_completion(client: httpx.AsyncClient, body: ChatRequest) -> dict:
     try:
         response = await client.post(
-            "/v1/chat/completions", json=body.model_dump(exclude={"use_knowledge", "retrieval"})
+            "/v1/chat/completions", json=body.model_dump(exclude={"use_knowledge", "retrieval"}),
+            timeout=25 if body.model == 'eaaf-ergo' else 15,
         )
         response.raise_for_status()
         completion = response.json()

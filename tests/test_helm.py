@@ -68,6 +68,20 @@ def test_private_tls_and_optional_autoscaling_render_correctly():
     assert any(item["kind"] == "HorizontalPodAutoscaler" for item in resources)
 
 
+def test_bedrock_identity_is_dedicated_to_router_without_static_aws_keys():
+    resources = render('providers.bedrock.enabled=true', 'providers.bedrock.region=eu-north-1')
+    deployments = {item['metadata']['name'].rsplit('-', 1)[-1]: item['spec']['template']['spec']
+                   for item in resources if item['kind'] == 'Deployment'}
+    assert deployments['litellm']['serviceAccountName'] == 'core-eaaf-core-litellm'
+    assert deployments['gateway']['serviceAccountName'] == 'core-eaaf-core'
+    names = {entry['name'] for entry in deployments['litellm']['containers'][0]['env']}
+    assert 'AWS_REGION' in names and not {'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_BEARER_TOKEN_BEDROCK'} & names
+    config = next(item for item in resources if item['kind'] == 'ConfigMap')['data']
+    assert 'eaaf-bedrock-models.yaml' in config['eaaf-selected.yaml']
+    assert 'bedrock/global.amazon.ergo-1.0' in config['eaaf-bedrock-models.yaml']
+    render('providers.bedrock.enabled=true', success=False)
+
+
 @pytest.mark.parametrize("override", ["credentials.existingSecret=", "gateway.replicaCount=0", "image.repository=", "gateway.tls.enabled=true"])
 def test_invalid_installations_are_refused(override):
     render(override, success=False)

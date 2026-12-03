@@ -16,6 +16,8 @@ data:
     {{- .Files.Get "config/litellm.openai-models.yaml" | nindent 4 }}
   eaaf-anthropic-models.yaml: |
     {{- .Files.Get "config/litellm.anthropic-models.yaml" | nindent 4 }}
+  eaaf-bedrock-models.yaml: |
+    {{- .Files.Get "config/litellm.bedrock-models.yaml" | nindent 4 }}
   eaaf-selected.yaml: |
     include:
       - eaaf-config.yaml
@@ -25,9 +27,20 @@ data:
       {{- if .Values.providers.anthropic.enabled }}
       - eaaf-anthropic-models.yaml
       {{- end }}
+      {{- if .Values.providers.bedrock.enabled }}
+      - eaaf-bedrock-models.yaml
+      {{- end }}
 ---
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: {{ include "eaaf.fullname" . }}
 automountServiceAccountToken: false
+{{- if .Values.providers.bedrock.enabled }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "eaaf.fullname" . }}-litellm
+automountServiceAccountToken: false
+{{- end }}

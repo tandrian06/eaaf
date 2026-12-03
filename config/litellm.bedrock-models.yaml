@@ -1,0 +1,7 @@
+model_list:
+  - model_name: eaaf-ergo
+    litellm_params:
+      model: bedrock/global.amazon.ergo-1.0
+      aws_region_name: os.environ/AWS_REGION
+      max_tokens: 8192
+      timeout: 25

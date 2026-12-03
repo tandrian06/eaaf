@@ -6,6 +6,11 @@ The current version is a self-contained local demo. It includes the Governance G
 
 ## Repositories
 
+Optional [Amazon Ergo through Bedrock](docs/bedrock-ergo.md) adds an AWS-hosted
+model using a dedicated router identity instead of a static provider key. It is
+paid inference through a Global cross-Region profile and is disabled by default.
+
+
 | Repository | What it contains |
 | --- | --- |
 | [EAAF Core](https://github.com/tandrian06/eaaf) | Governance Gateway, application authentication, usage controls, and LiteLLM routing. It also governs model calls for architecture intake. |
